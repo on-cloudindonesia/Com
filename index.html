@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceClone AI</title>
+<style>
+body{margin:0;font-family:Arial;background:#0f172a;color:white;display:flex;justify-content:center}
+.container{width:100%;max-width:420px;padding:15px}
+.card{background:#1e293b;padding:15px;border-radius:15px;margin-bottom:10px}
+h2{text-align:center}
+input,textarea,button{width:100%;padding:10px;margin-top:8px;border-radius:10px;border:none}
+button{background:#22c55e;color:white;font-weight:bold}
+video,audio{width:100%;margin-top:10px;border-radius:10px}
+.status{text-align:center;font-size:12px;margin-top:5px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+<h2>🎤 VoiceClone AI</h2>
+
+<label>Upload Video:</label>
+<input type="file" id="videoUpload" accept="video/*">
+
+<video id="preview" controls muted></video>
+
+<button onclick="extractAudio()">🎧 Ambil Sample Suara</button>
+<audio id="sample" controls></audio>
+</div>
+
+<div class="card">
+<textarea id="text" placeholder="Masukkan teks untuk suara..."></textarea>
+
+<button onclick="generateVoice()">⚡ Generate Suara</button>
+
+<audio id="result" controls></audio>
+</div>
+
+<div class="card">
+<button onclick="downloadResult()">📥 Download Hasil</button>
+<div class="status" id="status">Status: siap</div>
+</div>
+
+</div>
+
+<script>
+const BASE_URL = "http://YOUR_SERVER_IP:5000";
+
+const videoUpload = document.getElementById('videoUpload');
+const preview = document.getElementById('preview');
+const sample = document.getElementById('sample');
+const result = document.getElementById('result');
+const statusText = document.getElementById('status');
+
+let lastResult = null;
+
+// tampilkan video
+videoUpload.onchange = ()=>{
+  const file = videoUpload.files[0];
+  if(!file) return;
+  preview.src = URL.createObjectURL(file);
+}
+
+// extract audio
+async function extractAudio(){
+  const file = videoUpload.files[0];
+  if(!file) return alert("Upload video dulu");
+
+  statusText.innerText = "Mengambil suara...";
+
+  const form = new FormData();
+  form.append("video", file);
+
+  try{
+    const res = await fetch(BASE_URL+"/extract",{
+      method:"POST",
+      body:form
+    });
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    sample.src = url;
+    statusText.innerText = "Sample siap ✔";
+
+  }catch(e){
+    statusText.innerText = "Server error / tidak terhubung";
+  }
+}
+
+// generate voice
+async function generateVoice(){
+  const text = document.getElementById('text').value;
+  if(!text) return alert("Isi teks dulu");
+
+  statusText.innerText = "Generate suara...";
+
+  try{
+    const res = await fetch(BASE_URL+"/generate",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text})
+    });
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    result.src = url;
+    lastResult = url;
+
+    statusText.innerText = "Selesai ✔";
+
+  }catch(e){
+    statusText.innerText = "Gagal generate";
+  }
+}
+
+// download
+function downloadResult(){
+  if(!lastResult) return alert("Belum ada hasil");
+
+  const a = document.createElement('a');
+  a.href = lastResult;
+  a.download = "voice_clone.wav";
+  a.click();
+}
+</script>
+</body>
+</html>
